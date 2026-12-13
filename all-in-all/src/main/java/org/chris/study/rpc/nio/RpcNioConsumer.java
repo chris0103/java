@@ -1,5 +1,7 @@
 package org.chris.study.rpc.nio;
 
+import org.chris.study.rpc2.nio.service.HelloService;
+
 public class RpcNioConsumer {
 
     public static void main(String[] args) {

@@ -1,9 +1,15 @@
-package org.chris.study.rpc.nio;
+package org.chris.study.rpc2.nio.common;
 
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import org.chris.study.rpc2.nio.niomultipart.RpcNioMultServerTask;
+
+/**
+ * @author: lifs
+ * @create: 2018-07-01 21:39
+ **/
 public class ThreadPoolUtil {
 
     private static volatile ThreadPoolExecutor executor;
@@ -12,9 +18,7 @@ public class ThreadPoolUtil {
         if (executor == null) {
             synchronized (ThreadPoolUtil.class) {
                 if (executor == null) {
-                    executor = new ThreadPoolExecutor(
-                            10, 20, 200, TimeUnit.MILLISECONDS,
-                            new LinkedBlockingQueue<>());
+                    executor = new ThreadPoolExecutor(10, 20, 200, TimeUnit.MILLISECONDS, new LinkedBlockingDeque<>());
                 }
             }
         }
@@ -27,3 +31,4 @@ public class ThreadPoolUtil {
         executor.execute(task);
     }
 }
+

@@ -1,4 +1,4 @@
-package org.chris.study.rpc.nio;
+package org.chris.study.rpc2.nio.common;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -6,6 +6,10 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
+/**
+ * @author: lifs
+ * @create: 2018-06-27 22:03
+ **/
 public class SerializeUtil {
 
     public static byte[] serialize(Object obj) {

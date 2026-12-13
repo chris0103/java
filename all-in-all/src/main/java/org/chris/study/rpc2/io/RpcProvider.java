@@ -1,4 +1,4 @@
-package org.chris.study.rpc.io;
+package org.chris.study.rpc2.io;
 
 public class RpcProvider {
 

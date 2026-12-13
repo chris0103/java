@@ -1,4 +1,4 @@
-package org.chris.study.rpc.simple;
+package org.chris.study.rpc2.simple;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;

@@ -1,7 +1,11 @@
-package org.chris.study.rpc.nio;
+package org.chris.study.rpc2.nio.common;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * @author: lifs
+ * @create: 2018-06-28 07:52
+ **/
 public class BeanContainer {
 
     private static ConcurrentHashMap<Class<?>, Object> container = new ConcurrentHashMap<>();

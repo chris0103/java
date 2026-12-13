@@ -1,6 +1,8 @@
-package org.chris.study.rpc.nio;
+package org.chris.study.rpc2.nio.niomultipart;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.SelectionKey;
@@ -9,8 +11,18 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.util.Iterator;
 
+import org.chris.study.rpc2.nio.common.BeanContainer;
+import org.chris.study.rpc2.nio.common.RequstMultObject;
+import org.chris.study.rpc2.nio.common.SerializeUtil;
+import org.chris.study.rpc2.nio.common.ThreadPoolUtil;
+
+/**
+ * @author: lifs
+ * @create: 2018-07-01 11:38
+ **/
 public class RpcNioMultServer {
 
+    // 通道管理器
     private Selector selector;
 
     public static void start() throws IOException {
@@ -20,77 +32,88 @@ public class RpcNioMultServer {
     }
 
     /**
-     * Initialize the server.
+     * 获得一个ServerSocket通道，并对该通道做一些初始化的工作
      *
      * @param port
+     *            绑定的端口号
      * @throws IOException
      */
     public void initServer(int port) throws IOException {
+        // 获得一个ServerSocket通道
         ServerSocketChannel serverChannel = ServerSocketChannel.open();
-
-        // non-blocking mode
+        // 设置通道为非阻塞
         serverChannel.configureBlocking(false);
-
-        // bind the ServerChannel socket to the port
+        // 将该通道对应的ServerSocket绑定到port端口
         serverChannel.socket().bind(new InetSocketAddress(port));
-
-        // get the selector and bind it to the server channel on the OP_ACCEPT event
+        // 获得一个通道管理器
         this.selector = Selector.open();
+        // 将通道管理器和该通道绑定，并为该通道注册SelectionKey.OP_ACCEPT事件,注册该事件后，
+        // 当该事件到达时，selector.select()会返回，如果该事件没到达selector.select()会一直阻塞。
         serverChannel.register(selector, SelectionKey.OP_ACCEPT);
     }
 
     public void listen() {
-        System.out.println("The server is listening on port ");
-
+        System.out.println("服务端启动成功！");
+        // 轮询访问selector
         while (true) {
             try {
-                // blocked until the registered event occurs
+                // 当注册的事件到达时，方法返回；否则,该方法会一直阻塞
                 selector.select();
-
-                Iterator<SelectionKey> ite = selector.selectedKeys().iterator();
+                // 获得selector中选中的项的迭代器，选中的项为注册的事件
+                Iterator ite = selector.selectedKeys().iterator();
                 while (ite.hasNext()) {
-                    SelectionKey key = ite.next();
-                    ite.remove();   // remove the key to avoid duplicate processing
-
-                    // event processing
+                    SelectionKey key = (SelectionKey) ite.next();
+                    // 删除已选的key,以防重复处理
+                    ite.remove();
+                    // 客户端请求连接事件
                     if (key.isAcceptable()) {
                         ServerSocketChannel server = (ServerSocketChannel) key.channel();
+                        // 获得和客户端连接的通道
                         SocketChannel channel = server.accept();
+                        // 设置成非阻塞
                         channel.configureBlocking(false);
-                        channel.register(selector, SelectionKey.OP_READ);
+
+                        // 在和客户端连接成功之后，为了可以接收到客户端的信息，需要给通道设置读的权限。
+                        channel.register(this.selector, SelectionKey.OP_READ);
+
+                        // 获得了可读的事件
                     } else if (key.isReadable()) {
                         SocketChannel channel = (SocketChannel) key.channel();
+                        //个人理解其实读取数据应该放到线程池里去处理比较好
                         byte[] bytes = readMsgFromClient(channel);
                         if (bytes != null && bytes.length > 0) {
+                            // 读取之后将任务放入线程池异步返回
                             RpcNioMultServerTask task = new RpcNioMultServerTask(bytes, channel);
                             ThreadPoolUtil.addTask(task);
                         }
                     }
                 }
-
-            } catch (Exception e) {
+            } catch (IOException e) {
                 e.printStackTrace();
             }
+
         }
     }
 
-    private byte[] readMsgFromClient(SocketChannel channel) {
+    public byte[] readMsgFromClient(SocketChannel channel) {
         ByteBuffer byteBuffer = ByteBuffer.allocate(4);
         try {
+            // 首先读取消息头（自己设计的协议头，此处是消息体的长度）
             int headCount = channel.read(byteBuffer);
-            if (headCount <= 0) {
+            if (headCount < 0) {
                 return null;
             }
             byteBuffer.flip();
             int length = byteBuffer.getInt();
+            // 读取消息体
             byteBuffer = ByteBuffer.allocate(length);
             int bodyCount = channel.read(byteBuffer);
-            if (bodyCount <= 0) {
+            if (bodyCount < 0) {
                 return null;
             }
             return byteBuffer.array();
         } catch (IOException e) {
-            System.out.println("Read message from client error!");
+            System.out.println("读取数据异常");
             e.printStackTrace();
             return null;
         }
